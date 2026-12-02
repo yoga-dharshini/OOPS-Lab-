@@ -1,102 +1,134 @@
-//Name: YOGADHARSHINI S,Reg. no: 2117250020524//
-package nine;
-import java.util.*;
 
-class TreeNode<T> {
-    T data;
-    TreeNode<T> left, right;
-    TreeNode(T data) { this.data = data; }
-}
+package jdbc;
 
-public class Main<T> {
-    TreeNode<T> root;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 
-    void inOrder(TreeNode<T> n) {
-        if (n == null) return;
-        inOrder(n.left);
-        System.out.print(n.data + " ");
-        inOrder(n.right);
-    }
+public class Main {
 
-    void preOrder(TreeNode<T> n) {
-        if (n == null) return;
-        System.out.print(n.data + " ");
-        preOrder(n.left);
-        preOrder(n.right);
-    }
+    static final String URL =
+        "jdbc:mysql://localhost:3306/student_details";
 
-    void postOrder(TreeNode<T> n) {
-        if (n == null) return;
-        postOrder(n.left);
-        postOrder(n.right);
-        System.out.print(n.data + " ");
-    }
+    static final String USER = "root";
+    static final String PASSWORD = "";
 
-    void BFS() {
-        if (root == null) {
-            System.out.print("Tree is empty");
-            return;
-        }
-        Queue<TreeNode<T>> q = new LinkedList<>();
-        q.add(root);
-        while (!q.isEmpty()) {
-            TreeNode<T> n = q.poll();
-            System.out.print(n.data + " ");
-            if (n.left != null) q.add(n.left);
-            if (n.right != null) q.add(n.right);
-        }
-    }
-
-    void display(String type) {
-        System.out.println("\n" + type + " Tree:");
-        System.out.print("Inorder: ");
-        inOrder(root);
-        System.out.print("\nPreorder: ");
-        preOrder(root);
-        System.out.print("\nPostorder: ");
-        postOrder(root);
-        System.out.print("\nLevel Order: ");
-        BFS();
-        System.out.println("\n");
-    }
+    static final String QUERY = "SELECT  FROM student";
 
     public static void main(String[] args) {
-        // Integer tree
-        Main<Integer> it = new Main<>();
-        it.root = new TreeNode<>(1);
-        it.root.left = new TreeNode<>(2);
-        it.root.right = new TreeNode<>(3);
-        it.root.left.left = new TreeNode<>(4);
-        it.root.left.right = new TreeNode<>(5);
-        it.root.right.left = new TreeNode<>(6);
-        it.root.right.right = new TreeNode<>(7);
-        it.display("Integer");
-
-        // String tree
-        Main<String> st = new Main<>();
-        st.root = new TreeNode<>("A");
-        st.root.left = new TreeNode<>("B");
-        st.root.right = new TreeNode<>("C");
-        st.root.left.left = new TreeNode<>("D");
-        st.root.left.right = new TreeNode<>("E");
-        st.root.right.left = new TreeNode<>("F");
-        st.root.right.right = new TreeNode<>("G");
-        st.display("String");
-
-        // Character tree
-        Main<Character> ct = new Main<>();
-        ct.root = new TreeNode<>('a');
-        ct.root.left = new TreeNode<>('b');
-        ct.root.right = new TreeNode<>('c');
-        ct.root.left.left = new TreeNode<>('d');
-        ct.root.left.right = new TreeNode<>('e');
-        ct.root.right.left = new TreeNode<>('f');
-        ct.root.right.right = new TreeNode<>('g');
-        ct.display("Character");
-
-        System.out.println("----------------------------");
+    	System.out.println("----------------------------");
         System.out.println("Name: YOGADHARSHINI S");
         System.out.println("Reg. no: 2117250020524");
         System.out.println("----------------------------");
+        // Test Case 9: Check JDBC driver availability
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+
+
+        } catch (ClassNotFoundException e) {
+
+            System.out.println("ClassNotFoundException: JDBC Driver not available!");
+            return;
+        }
+
+        // Establish database connection
+        try (Connection con =
+                 DriverManager.getConnection(URL, USER, PASSWORD)) {
+
+            System.out.println("Database connected successfully!");
+
+            // Execute SQL query
+            try (Statement stmt = con.createStatement();
+                 ResultSet rs = stmt.executeQuery(QUERY)) {
+
+                ResultSetMetaData metadata = rs.getMetaData();
+
+                int columns = metadata.getColumnCount();
+
+                boolean found = false;
+
+                System.out.println("\nStudent Records:");
+                System.out.println("--------------------------------");
+
+                // Display column names
+                for (int i = 1; i <= columns; i++) {
+                    System.out.print(
+                        metadata.getColumnName(i) + "\t");
+                }
+
+                System.out.println();
+                System.out.println("--------------------------------");
+
+                // Display records
+                while (rs.next()) {
+
+                    found = true;
+
+                    for (int i = 1; i <= columns; i++) {
+                        System.out.print(
+                            rs.getString(i) + "\t");
+                    }
+
+                    System.out.println();
+                }
+
+                if (!found) {
+                    System.out.println("No records found.");
+                }
+
+                System.out.println("--------------------------------");
+
+            } catch (SQLException e) {
+
+                // Test Cases 7 and 10
+                if (e.getErrorCode() == 1146) {
+
+                    System.out.println("SQL Exception: Table doesn't exist.");
+
+                } else if (e.getErrorCode() == 1064) {
+
+                    System.out.println("SQLSyntaxErrorException: SQL syntax error.");
+
+                } else {
+
+                    System.out.println("SQL Query Error: " + e.getMessage());
+                }
+            }
+
+        } catch (SQLException e) {
+
+            // Test Case 4: Incorrect username
+            if ("28000".equals(e.getSQLState())) {
+
+                System.out.println("Authentication failed / Access denied.");
+
+            }
+            // Test Case 5: Incorrect password
+            else if (e.getErrorCode() == 1045) {
+
+                System.out.println("Access denied for user.");
+
+            }
+            // Test Case 6: Incorrect database URL
+            else if (e.getErrorCode() == 1049) {
+
+                System.out.println("Connection failed: Unknown database.");
+
+            }
+            // Test Case 8: Database server stopped
+            else if (e.getSQLState() != null &&
+                     e.getSQLState().startsWith("08")) {
+
+                System.out.println("Unable to connect to database server.");
+
+            } else {
+
+                System.out.println("Database connection failed!");
+                e.printStackTrace();
+            }
+        }
     }
 }
